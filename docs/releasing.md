@@ -66,8 +66,10 @@ permissions, and type `\alpha` and a space into another app.
 
 ## 4. After
 
-- Check that the website's download links reach the new release. They point at
-  `releases/latest`, so they update themselves.
+- Check that the website's download links reach the new release. The Mac ones
+  point at `releases/latest`, so they update themselves. The Windows ones, in
+  `site/index.html` and `site/guide.html`, name the .exe of the last release
+  that had one: change them when a release has a new Windows build.
 - If a published build turns out to be broken, replace its asset on the same
   release and say so at the top of the notes, with the date, rather than
   silently swapping it.
