@@ -1226,6 +1226,225 @@
   "{": "{",
   "}": "}"
  },
+ "everydayNames": {
+  "C": [
+   "complex numbers"
+  ],
+  "N": [
+   "natural numbers"
+  ],
+  "Q": [
+   "rational numbers"
+  ],
+  "R": [
+   "real numbers"
+  ],
+  "Rightarrow": [
+   "double arrow"
+  ],
+  "Z": [
+   "integers"
+  ],
+  "approx": [
+   "approximately",
+   "about",
+   "roughly",
+   "almost equal"
+  ],
+  "binom": [
+   "choose",
+   "binomial",
+   "combination"
+  ],
+  "cap": [
+   "intersection",
+   "intersect",
+   "overlap"
+  ],
+  "cdot": [
+   "dot",
+   "multiply dot"
+  ],
+  "checkmark": [
+   "tick",
+   "check"
+  ],
+  "circ": [
+   "compose",
+   "composition"
+  ],
+  "cup": [
+   "union"
+  ],
+  "degree": [
+   "degrees"
+  ],
+  "div": [
+   "divide",
+   "division"
+  ],
+  "emptyset": [
+   "empty set",
+   "null set"
+  ],
+  "equiv": [
+   "identical",
+   "congruent",
+   "equivalent"
+  ],
+  "exists": [
+   "there exists"
+  ],
+  "forall": [
+   "for all",
+   "every"
+  ],
+  "frac": [
+   "fraction",
+   "divide",
+   "over"
+  ],
+  "geq": [
+   "greater than or equal",
+   "at least"
+  ],
+  "gets": [
+   "left arrow"
+  ],
+  "gg": [
+   "much greater"
+  ],
+  "hbar": [
+   "planck",
+   "h bar"
+  ],
+  "iff": [
+   "if and only if",
+   "equivalent"
+  ],
+  "iint": [
+   "double integral"
+  ],
+  "implies": [
+   "then",
+   "implication"
+  ],
+  "in": [
+   "element of",
+   "belongs to",
+   "member of"
+  ],
+  "infty": [
+   "infinity",
+   "forever"
+  ],
+  "int": [
+   "integral"
+  ],
+  "land": [
+   "and",
+   "logical and"
+  ],
+  "ldots": [
+   "ellipsis",
+   "dot dot dot"
+  ],
+  "leq": [
+   "less than or equal",
+   "at most"
+  ],
+  "ll": [
+   "much less"
+  ],
+  "lor": [
+   "or",
+   "logical or"
+  ],
+  "mathbb": [
+   "blackboard bold",
+   "double struck"
+  ],
+  "mid": [
+   "divides",
+   "such that"
+  ],
+  "mp": [
+   "minus plus"
+  ],
+  "nabla": [
+   "gradient",
+   "del",
+   "divergence"
+  ],
+  "neg": [
+   "not",
+   "negation"
+  ],
+  "neq": [
+   "not equal",
+   "unequal"
+  ],
+  "notin": [
+   "not in",
+   "not element of"
+  ],
+  "oplus": [
+   "xor",
+   "direct sum"
+  ],
+  "otimes": [
+   "tensor product"
+  ],
+  "partial": [
+   "partial derivative"
+  ],
+  "perp": [
+   "perpendicular",
+   "orthogonal"
+  ],
+  "pm": [
+   "plus minus",
+   "plus or minus"
+  ],
+  "prod": [
+   "product"
+  ],
+  "propto": [
+   "proportional to",
+   "varies"
+  ],
+  "setminus": [
+   "set minus",
+   "set difference",
+   "without"
+  ],
+  "sqrt": [
+   "square root",
+   "root"
+  ],
+  "subseteq": [
+   "subset or equal"
+  ],
+  "sum": [
+   "summation",
+   "total"
+  ],
+  "surd": [
+   "root"
+  ],
+  "therefore": [
+   "so",
+   "hence"
+  ],
+  "times": [
+   "multiply",
+   "multiplication"
+  ],
+  "to": [
+   "arrow",
+   "right arrow"
+  ]
+ },
  "fractionSlash": "\u2044",
  "operators": {
   "Pr": "Pr",

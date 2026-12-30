@@ -154,7 +154,7 @@ const DOCS_STAND_IN = `<!doctype html><meta charset=utf-8><body>
   await fresh('#ta'); await page.keyboard.type('\\alp');
   await page.mouse.click(5, 5); await page.click('#ta');
   await page.keyboard.type('ha ');
-  check('a click ends the run', await value('#ta'), '\\alpha ');
+  check('a click ends the run, until the command is edited', await value('#ta'), 'α ');
 
   await fresh('#ta'); await page.keyboard.type('\\alphx');
   await page.keyboard.press('Backspace'); await page.keyboard.type('a ');
@@ -197,7 +197,7 @@ const DOCS_STAND_IN = `<!doctype html><meta charset=utf-8><body>
   await fresh('#ta'); await page.keyboard.type('\\alp');
   await modifiedKey('b', { ctrlKey: true });
   await page.keyboard.type('ha ');
-  check('a Control shortcut still ends the run', await value('#ta'), '\\alpha ');
+  check('a Control shortcut still ends the run, until the command is edited', await value('#ta'), 'α ');
 
   // A dead key: ^ built by composition, as on a German Mac.
   const cdp = await context.newCDPSession(page);

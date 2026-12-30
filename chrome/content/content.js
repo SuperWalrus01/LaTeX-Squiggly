@@ -8,6 +8,10 @@
 //   and not at all while paused or on an excluded site.
 // - It keeps the last 64 characters typed, in memory, and forgets them on
 //   every click, arrow key and focus change. Nothing typed is ever stored.
+// - After a click or an edit it can no longer follow, it reads up to 64
+//   characters in front of the caret at the next edit, to see whether a
+//   command is being changed and suggest symbols for it. With suggestions off
+//   it does not.
 // - It tells the background worker whether this tab is converting, so the
 //   toolbar icon can show it, and answers the popup's question of which site
 //   the tab is on. Neither carries anything typed, and nothing goes over the
@@ -22,8 +26,8 @@
 // through untouched. Doing nothing is always a correct outcome.
 
 (() => {
-  const { engine, settings, keyboard } = globalThis.LaTeXSquiggly;
-  const { trimmed, MODIFIERS, isShortcut, framedHosts } = keyboard;
+  const { engine, settings, keyboard, completion, list } = globalThis.LaTeXSquiggly;
+  const { trimmed, MODIFIERS, isShortcut, framedHosts, tell } = keyboard;
 
   // Google Docs, Sheets and Slides draw their own text and take typing through
   // a hidden frame, which Docs reads and empties. Converting there could hand
@@ -51,7 +55,20 @@
   // dead key such as ^ on a German keyboard, is building a character.
   let composing = false;
 
-  const reset = () => { buffer = { element: null, text: "" }; };
+  // The open list: { typed, items, index, moved }, or null. `moved` is set by
+  // the arrow keys, and says the highlighted row was chosen, not just offered.
+  let open = null;
+  // Esc hides the list until the command being typed ends.
+  let dismissed = false;
+  // True once the buffer has been forgotten, until the text in front of the
+  // caret has been read again.
+  let lost = true;
+
+  const reset = () => {
+    buffer = { element: null, text: "" };
+    lost = true;
+    refreshList();
+  };
 
   // MARK: Settings and suppression
 
@@ -79,7 +96,17 @@
     const title = !config.enabled ? "LaTeX Squiggly: paused"
       : site !== null ? `LaTeX Squiggly: off on ${site}`
       : "LaTeX Squiggly";
-    chrome.runtime.sendMessage({ type: "state", on, title }).catch(() => {});
+    tell({ type: "state", on, title });
+  }
+
+  // Chrome forgets a tab's icon when the tab goes to another page, and two
+  // ways of arriving never run this script again to say it afresh: Back and
+  // Forward, which bring a kept page back as it was, and a page Chrome loaded
+  // ahead of time, whose report came before it had a tab. Without these the
+  // icon said "converting" on an excluded site reached either way.
+  addEventListener("pageshow", (event) => { if (event.persisted) report(); });
+  if (document.prerendering) {
+    document.addEventListener("prerenderingchange", report, { once: true });
   }
 
   // Pausing from the keyboard shortcut happens without anything on screen, so
@@ -180,11 +207,14 @@
     if (composing || event.isComposing || event.inputType.startsWith("insertComposition")) return;
 
     if (buffer.element !== target.element) buffer = { element: target.element, text: "" };
+    followEdit(event);
 
     if (event.inputType === "insertText" && event.data) {
       buffer.text = trimmed(buffer.text + event.data);
+      refreshList();
     } else if (event.inputType === "deleteContentBackward" && !hasSelection(target.element)) {
       buffer.text = engine.characters(buffer.text).slice(0, -1).join("");
+      refreshList();
     } else {
       // Paste, drop, undo, a deleted word: the buffer no longer describes
       // what is in front of the caret.
@@ -197,13 +227,29 @@
     "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End",
     "PageUp", "PageDown", "Enter", "Escape", "Tab",
   ]);
-  on("mousedown", reset, true);
+  on("mousedown", (event) => {
+    if (!list.contains(event.target)) { reset(); return; }
+    // A click on the list. Handled here, before the page can take it for a
+    // click outside its own dialog, and kept from moving the focus.
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const row = event.isTrusted && event.button === 0 ? list.rowAt(event.clientX, event.clientY) : null;
+    if (row !== null && open) { open.index = row; accept(""); }
+    // The list also shows what is typed in a Google document; see docs.js.
+    else if (row !== null) list.picked?.(row);
+  }, true);
+  for (const type of ["pointerdown", "pointerup", "mouseup", "click"]) {
+    on(type, (event) => { if (list.contains(event.target)) event.stopImmediatePropagation(); }, true);
+  }
   on("focusin", () => { if (!replacing) reset(); }, true);
+  // A page can take the focus away without giving it to anything else, which
+  // focusin never hears about.
+  on("focusout", () => { if (!replacing) reset(); }, true);
   // Leaving the window, for another app or the address bar, is a caret move
   // the page never sees.
   on("blur", (event) => { if (event.target === window) reset(); });
 
-  on("compositionstart", () => { composing = true; }, true);
+  on("compositionstart", () => { composing = true; closeList(); }, true);
   on("compositionend", (event) => {
     composing = false;
     const target = active() ? editable(deepActiveElement()) : null;
@@ -212,12 +258,183 @@
     if (event.data) buffer.text = trimmed(buffer.text + event.data);
   }, true);
 
+  // MARK: Suggestions
+
+  function closeList() {
+    open = null;
+    list.hide();
+  }
+
+  // Editing a command already there: the caret was moved back into it, or
+  // something after it was deleted. The buffer cannot know that command, so
+  // the text in front of the caret is read once the edit has been made. Only
+  // for typing and deleting: moving the caret, pasting and undo open nothing.
+  function followEdit(event) {
+    const deleting = event.inputType.startsWith("delete");
+    if (deleting) dismissed = false;
+    if (deleting || (lost && event.inputType === "insertText")) readSoon();
+  }
+
+  // Read once the edit is in the page, or at the next key if that comes first.
+  let reading = false;
+  function readSoon() {
+    reading = true;
+    setTimeout(() => { if (reading) readBack(); });
+  }
+
+  function readBack() {
+    reading = false;
+    if (dismissed || !config?.suggestions || !active()) return;
+    const target = editable(deepActiveElement());
+    if (!target || hasSelection(target.element)) return;
+    const text = target.kind === "field"
+      ? target.element.value.slice(Math.max(0, target.element.selectionStart - keyboard.CAPACITY),
+                                   target.element.selectionStart)
+      : richTextBefore(target.element);
+    lost = false;
+    // The text wins over the buffer: an editor may have deleted by itself.
+    const typed = completion.partialCommand(text);
+    if (typed === (open?.typed ?? null)) return;
+    if (typed === null) { closeList(); return; }
+    buffer = { element: target.element, text: trimmed(text) };
+    refreshList();
+  }
+
+  // The text in front of the caret, within its own paragraph.
+  function richTextBefore(host) {
+    const selection = selectionFor(host);
+    if (!selection || selection.rangeCount === 0) return "";
+    let node = selection.focusNode;
+    let offset = selection.focusOffset;
+    if (!node || !host.contains(node)) return "";
+    if (node.nodeType !== Node.TEXT_NODE) {
+      const before = node.childNodes[offset - 1];
+      node = before ? lastTextIn(before) : null;
+      if (!node) return "";
+      offset = node.data.length;
+    }
+    const BLOCKS = "p, div, li, td, th, pre, blockquote, h1, h2, h3, h4, h5, h6";
+    const block = node.parentElement?.closest(BLOCKS);
+    const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
+    let text = "";
+    while (node && text.length < keyboard.CAPACITY && node.parentElement?.closest(BLOCKS) === block) {
+      text = node.data.slice(0, offset) + text;
+      walker.currentNode = node;
+      node = walker.previousNode();
+      offset = node?.data.length;
+    }
+    return text.replaceAll("\u00a0", " ").slice(-keyboard.CAPACITY);
+  }
+
+  // The letters straight after the caret, when it sits inside a word.
+  function lettersAfter(target) {
+    let after = "";
+    if (target.kind === "field") {
+      after = target.element.value.slice(target.element.selectionEnd, target.element.selectionEnd + keyboard.CAPACITY);
+    } else {
+      const { focusNode: node, focusOffset: offset } = selectionFor(target.element);
+      if (node?.nodeType === Node.TEXT_NODE) after = node.data.slice(offset, offset + keyboard.CAPACITY);
+    }
+    return /^[A-Za-z]*/.exec(after)[0];
+  }
+
+  // Follows the buffer. The rows are worked out at once, so a quick space
+  // finds them; drawing waits until the page has put the character in.
+  function refreshList() {
+    const typed = buffer.element && config?.suggestions && active()
+      ? completion.partialCommand(buffer.text) : null;
+    if (typed === null) dismissed = false;
+    const items = typed === null || dismissed ? [] : completion.items(typed);
+    if (items.length === 0) { closeList(); return; }
+    open = { typed, items, index: 0, moved: false };
+    setTimeout(drawList);
+  }
+
+  function drawList() {
+    if (!open) return;
+    const target = editable(deepActiveElement());
+    const source = `\\${open.typed}`;
+    // Typed too fast for this drawing, or the page changed the text: a later
+    // one is on its way, or there is nothing true to show.
+    const range = !target || target.element !== buffer.element ? null
+      : target.kind === "field" ? fieldSource(target.element, source)
+      : richSource(target.element, source);
+    if (range === null) { list.hide(); return; }
+    const anchor = target.kind === "field"
+      ? list.fieldBox(target.element, range.start, range.end) : range.getBoundingClientRect();
+    list.show(open.items, open.index, anchor);
+  }
+
+  on("scroll", () => { if (open) drawList(); }, true);
+  on("resize", () => { if (open) drawList(); });
+
+  // Whether the list used the key. Option and shortcuts keep their meaning.
+  function listKey(event) {
+    if (event.isComposing || composing || isShortcut(event) || event.altKey) return false;
+    switch (completion.decide(open, event)) {
+      case "moved": drawList(); return true;
+      case "hide": dismissed = true; closeList(); return true;
+      case "insert": return accept("");
+      case "insert-space": return accept(" ");
+      default: return false;
+    }
+  }
+
+  // Replaces what was typed with the highlighted row. False leaves the key to
+  // do what it would have done.
+  function accept(terminator) {
+    const { typed, items, index } = open;
+    const target = editable(deepActiveElement());
+    if (!target || target.element !== buffer.element) { reset(); return false; }
+    const text = buffer.text;
+    const change = completion.replacement(items[index], typed, text, terminator);
+    const range = target.kind === "field" ? fieldSource(target.element, change.source)
+                                          : richSource(target.element, change.source);
+    if (range === null) { reset(); return false; }
+
+    // With the caret back inside a command, its remaining letters go too.
+    const rest = completion.remainder(items[index], typed, lettersAfter(target));
+    if (rest > 0 && target.kind === "field") range.end += rest;
+    else if (rest > 0) {
+      const { focusNode, focusOffset } = selectionFor(target.element);
+      range.setEnd(focusNode, focusOffset + rest);
+    }
+
+    let replaced = false;
+    replacing = true;
+    try {
+      replaced = target.kind === "field"
+        ? replaceInField(target.element, range, change.insert)
+        : replaceInRich(target.element, range, change.insert);
+    } finally {
+      replacing = false;
+      // Kept up to date rather than forgotten: \frac{ still needs the rest.
+      buffer = replaced
+        ? { element: target.element, text: trimmed(text.slice(0, -change.source.length) + change.insert) }
+        : { element: null, text: "" };
+      refreshList();
+    }
+    if (replaced && change.notice) notify("Converted with an approximation", change.notice);
+    return replaced;
+  }
+
   // MARK: The terminator
 
   // Space only. Return sends messages in chat apps, and Tab moves focus in a
   // browser, so neither can safely be taken over.
   on("keydown", (event) => {
     if (replacing || MODIFIERS.has(event.key)) return;
+    if (reading) readBack();
+    if (open && listKey(event)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
+    // Some editors delete by themselves, and beforeinput never says so.
+    if (event.key === "Backspace" || event.key === "Delete") {
+      dismissed = false;
+      readSoon();
+    }
     if (NAVIGATION.has(event.key) || isShortcut(event)) {
       reset();
       return;

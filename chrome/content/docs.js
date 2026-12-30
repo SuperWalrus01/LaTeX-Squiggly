@@ -7,13 +7,15 @@
 //   paused.
 // - It keeps the last 64 characters typed, in memory, and forgets them after
 //   4 seconds without a key, and on every click, arrow key and shortcut.
+//   While the list of suggestions is open they last until the caret moves.
 //   Nothing typed is ever stored.
 // - Its messages stay inside the extension: "docs-forget", which carries
 //   nothing, and "docs-notice", the text of a notice to show in the top frame.
 //   Nothing goes over the network.
 // - It types into Docs by sending the page Backspace and character key
 //   events, and only to replace a command the user has just finished with a
-//   space. See typeIntoDocs, at the end.
+//   space, or picked from the list. See typeIntoDocs, at the end.
+// - It reads where Docs' caret is, to draw the list of suggestions beside it.
 //
 // Everywhere else the extension reads the text in front of the caret and only
 // replaces it when it is exactly what was typed. Google Docs gives nothing to
@@ -36,8 +38,8 @@
 // "Google Docs" in chrome/README.md, and re-run that test after any change here.
 
 (() => {
-  const { engine, settings, keyboard } = globalThis.LaTeXSquiggly;
-  const { trimmed, MODIFIERS, isShortcut, framedHosts } = keyboard;
+  const { engine, settings, keyboard, completion, list } = globalThis.LaTeXSquiggly;
+  const { trimmed, MODIFIERS, isShortcut, framedHosts, tell } = keyboard;
 
   const DOCS_HOSTS = ["docs.google.com"];
 
@@ -64,9 +66,10 @@
   if (window === window.top) {
     // Clicks land here, on the drawn document, not in the input frame. The
     // background worker passes this on to every frame in the tab.
-    addEventListener("mousedown", () => {
-      if (!switchedOn()) return;
-      chrome.runtime.sendMessage({ type: "docs-forget" }).catch(() => {});
+    addEventListener("mousedown", (event) => {
+      // A click on the list picks a row, and leaves the caret alone.
+      if (!switchedOn() || list.contains(event.target)) return;
+      tell({ type: "docs-forget" });
     }, true);
     return;
   }
@@ -82,7 +85,15 @@
   let lastKey = 0;
   let typing = false;
 
-  const forget = () => { buffer = ""; };
+  // The open list, as in content.js, and the caret's box when it was drawn.
+  let open = null;
+  let dismissed = false;
+  let drawnAt = null;
+
+  const forget = () => {
+    buffer = "";
+    refreshList();
+  };
 
   chrome.runtime.onMessage.addListener((message) => {
     if (message?.type === "docs-forget") forget();
@@ -90,7 +101,7 @@
 
   // The top frame shows the notice; nothing in this frame is visible.
   function notify(title, message) {
-    chrome.runtime.sendMessage({ type: "docs-notice", title, message }).catch(() => {});
+    tell({ type: "docs-notice", title, message });
   }
 
   // Only real keys are followed. The keys this script sends are not trusted,
@@ -100,15 +111,26 @@
     if (MODIFIERS.has(event.key)) return;
 
     const now = Date.now();
-    if (now - lastKey > LIFETIME_MS) forget();
+    // Reading the list takes time, so while it is open the record also holds
+    // for as long as Docs' caret has not moved.
+    if (now - lastKey > LIFETIME_MS && !(open && caretIsWhereItWas())) forget();
     lastKey = now;
+
+    if (open && listKey(event)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
 
     if (event.key === " ") {
       terminate(event);
       return;
     }
-    if (event.key === "Backspace" && !isShortcut(event)) {
+    // With Option, Backspace deletes a word, which the record cannot follow.
+    if (event.key === "Backspace" && !isShortcut(event) && !event.altKey) {
       buffer = engine.characters(buffer).slice(0, -1).join("");
+      dismissed = false;
+      refreshList();
       return;
     }
 
@@ -117,17 +139,123 @@
     // the caret or builds a character in ways the record cannot follow.
     if (!isShortcut(event) && !event.isComposing && [...event.key].length === 1) {
       buffer = trimmed(buffer + event.key);
+      refreshList();
       return;
     }
     forget();
   }, true);
 
   addEventListener("compositionstart", forget, true);
+  // Leaving the document, for another tab or one of Docs' own boxes.
+  addEventListener("blur", (event) => { if (event.target === window) forget(); });
+
+  // MARK: Suggestions
+
+  // This frame is hidden, so the list is drawn in the top one, by the copy of
+  // list.js already there: both frames are Docs' own, and the extension's
+  // scripts can reach each other between them. Null if Docs ever changes that,
+  // in which case there is no list and converting works as before.
+  function topList() {
+    try { return window.top.LaTeXSquiggly?.list ?? null; } catch { return null; }
+  }
+
+  const visible = (box) => box.height > 4 && box.height < 300 && box.bottom > 0 && box.top < window.top.innerHeight
+    && box.right > 0 && box.left < window.top.innerWidth;
+
+  // Docs draws its caret as an element in the top frame, and one for every
+  // collaborator, which carries their name.
+  function caretBox() {
+    const carets = [...window.top.document.querySelectorAll(".kix-cursor-caret")].filter((caret) =>
+      !caret.closest(".kix-cursor")?.querySelector(".kix-cursor-name")?.textContent.trim());
+    return carets.map((caret) => caret.getBoundingClientRect()).find(visible) ?? null;
+  }
+
+  function caretIsWhereItWas() {
+    const now = caretBox();
+    return now !== null && drawnAt !== null
+      && Math.abs(now.left - drawnAt.left) < 1 && Math.abs(now.top - drawnAt.top) < 1;
+  }
+
+  function closeList() {
+    open = null;
+    topList()?.hide();
+  }
+
+  function refreshList() {
+    const typed = config?.suggestions && switchedOn() ? completion.partialCommand(buffer) : null;
+    if (typed === null) dismissed = false;
+    // Without the characters Docs mode cannot type; see terminate.
+    const items = typed === null || dismissed ? []
+      : completion.items(typed, 8).filter((item) => typeable(item.insert)).slice(0, 5);
+    if (items.length === 0) {
+      if (open) closeList();
+      return;
+    }
+    open = { typed, items, index: 0, moved: false };
+    // Docs moves its caret a moment after the key.
+    setTimeout(drawList, 40);
+  }
+
+  function drawList() {
+    const list = topList();
+    if (!open || !list) return;
+    drawnAt = caretBox();
+    list.picked = (row) => {
+      if (!open || !switchedOn()) return;
+      open.index = row;
+      accept("");
+    };
+    // With no caret to be found, the foot of the window, where it covers
+    // little of the page.
+    const { innerWidth, innerHeight } = window.top;
+    list.show(open.items, open.index, drawnAt
+      ?? { left: innerWidth / 2 - 115, top: innerHeight - 24, bottom: innerHeight - 24 });
+  }
+
+  try {
+    window.top.addEventListener("scroll", () => { if (open) drawList(); }, true);
+  } catch { /* the list then stays where it was drawn */ }
+
+  function listKey(event) {
+    if (event.isComposing || isShortcut(event) || event.altKey) return false;
+    switch (completion.decide(open, event)) {
+      case "moved": drawList(); return true;
+      case "hide": dismissed = true; closeList(); return true;
+      case "insert": return accept("");
+      case "insert-space": return accept(" ");
+      default: return false;
+    }
+  }
+
+  function accept(terminator) {
+    const { typed, items, index } = open;
+    const item = items[index];
+    const change = completion.replacement(item, typed, buffer, terminator);
+    const deletes = engine.characterCount(change.source);
+    if (deletes > MAXIMUM_DELETES || !typeable(change.insert)) return false;
+    const before = engine.characters(buffer).slice(0, -deletes).join("");
+    typing = true;
+    try {
+      typeIntoDocs(deletes, change.insert);
+    } finally {
+      typing = false;
+    }
+    // A space ends the command. Anything else may be the middle of a longer
+    // one, such as \frac{, so the record goes on.
+    buffer = terminator && !item.structure ? "" : trimmed(before + change.insert);
+    lastKey = Date.now();
+    refreshList();
+    if (change.notice) notify("Converted with an approximation", change.notice);
+    return true;
+  }
+
+  const typeable = (text) => [...text].every((c) => c.codePointAt(0) <= 0xFFFF);
 
   function terminate(event) {
     const outcome = engine.outcome(buffer, " ");
     if (outcome.kind === "none") {
       buffer = trimmed(buffer + " ");
+      refreshList();
       return;
     }
     forget();
@@ -139,7 +267,7 @@
     // Characters outside the Basic Multilingual Plane, such as 𝔼, are two
     // UTF-16 units, and how Docs takes those from a key event is unknown.
     // Leaving the command as typed is the safe answer until it is known.
-    if (outcome.deleteCount > MAXIMUM_DELETES || [...outcome.insert].some((c) => c.codePointAt(0) > 0xFFFF)) {
+    if (outcome.deleteCount > MAXIMUM_DELETES || !typeable(outcome.insert)) {
       notify("Left as typed", "Google Docs mode cannot type this one yet.");
       return;
     }

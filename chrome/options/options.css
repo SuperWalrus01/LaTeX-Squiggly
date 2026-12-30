@@ -85,7 +85,14 @@ section > p { margin: 0 0 12px; }
   border: 1px solid var(--edge);
   border-radius: 8px;
   min-width: 0;
+  /* A button now, so a click copies: these undo the button's own look. */
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
 }
+.symbol:hover, .symbol:focus-visible { border-color: var(--accent); }
+.symbol.copied { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
 .glyph { font-size: 20px; width: 1.4em; text-align: center; flex: none; }
 .command {
   font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;

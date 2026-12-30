@@ -32,6 +32,79 @@ document.getElementById("welcome-done").addEventListener("click", () => {
 // content script does on a page.
 const practice = document.getElementById("try");
 const practiceResult = document.getElementById("try-result");
+
+// The list of suggestions, in the practice box too, by the same rules as
+// on a page.
+const { completion, list } = LaTeXSquiggly;
+let open = null;
+let dismissed = false;
+
+function closePractice() {
+  open = null;
+  list.hide();
+}
+
+function drawPractice() {
+  const caret = practice.selectionStart;
+  list.show(open.items, open.index, list.fieldBox(practice, caret - open.typed.length - 1, caret));
+}
+
+function suggestPractice() {
+  const caret = practice.selectionStart;
+  const typed = config.suggestions && caret === practice.selectionEnd
+    ? completion.partialCommand(practice.value.slice(Math.max(0, caret - 64), caret)) : null;
+  if (typed === null) dismissed = false;
+  const items = typed === null || dismissed ? [] : completion.items(typed);
+  if (items.length === 0) { closePractice(); return; }
+  open = { typed, items, index: 0, moved: false };
+  drawPractice();
+}
+
+function acceptPractice(terminator) {
+  const { typed, items, index } = open;
+  const caret = practice.selectionStart;
+  const change = completion.replacement(items[index], typed,
+    practice.value.slice(Math.max(0, caret - 64), caret), terminator);
+  const after = /^[A-Za-z]*/.exec(practice.value.slice(caret))[0];
+  const rest = completion.remainder(items[index], typed, after);
+  closePractice();
+  practice.setSelectionRange(caret - change.source.length, caret + rest);
+  document.execCommand("insertText", false, change.insert);
+  practiceResult.textContent = items[index].structure
+    ? `Now fill in the braces, for example \\${items[index].command}{1}{2}, and press space.`
+    : `${change.source} became ${change.insert.trim()}. Undo brings it back.`;
+  if (!items[index].structure) cheer();
+}
+
+practice.addEventListener("input", (event) => {
+  if (event.inputType.startsWith("delete")) dismissed = false;
+  suggestPractice();
+});
+practice.addEventListener("blur", closePractice);
+practice.addEventListener("pointerdown", closePractice);
+addEventListener("scroll", () => { if (open) drawPractice(); }, true);
+addEventListener("mousedown", (event) => {
+  if (!list.contains(event.target)) return;
+  event.preventDefault();
+  const row = list.rowAt(event.clientX, event.clientY);
+  if (row !== null && open) { open.index = row; acceptPractice(""); }
+}, true);
+
+practice.addEventListener("keydown", (event) => {
+  if (!open || event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;
+  switch (completion.decide(open, event)) {
+    case "moved": drawPractice(); break;
+    case "hide": dismissed = true; closePractice(); break;
+    case "insert": acceptPractice(""); break;
+    case "insert-space": acceptPractice(" "); break;
+    default:
+      if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) closePractice();
+      return;
+  }
+  event.preventDefault();
+  event.stopImmediatePropagation();
+});
+
 practice.addEventListener("keydown", (event) => {
   if (event.key !== " " || event.isComposing || practice.selectionStart !== practice.selectionEnd) return;
   const caret = practice.selectionStart;
@@ -78,6 +151,9 @@ if (command?.shortcut) {
 
 // MARK: General
 
+const suggestions = document.getElementById("suggestions");
+suggestions.checked = config.suggestions;
+suggestions.addEventListener("change", () => settings.save({ suggestions: suggestions.checked }));
 enabled.checked = config.enabled;
 notices.checked = config.showNotices;
 googleDocs.checked = config.googleDocs;
@@ -150,6 +226,7 @@ document.getElementById("restore").addEventListener("click", () =>
 chrome.storage.onChanged.addListener(async (_, area) => {
   if (area !== "sync") return;
   config = await settings.load();
+  suggestions.checked = config.suggestions;
   enabled.checked = config.enabled;
   notices.checked = config.showNotices;
   googleDocs.checked = config.googleDocs;
@@ -163,13 +240,16 @@ renderSites();
 const entries = tables.entries;
 
 function renderSymbols() {
-  const query = search.value.trim().toLowerCase().replace(/^\\/, "");
+  // A pasted symbol is looked up as it is: lowercased, Δ became δ and found
+  // \delta in place of \Delta.
+  const pasted = search.value.trim();
+  const query = pasted.toLowerCase().replace(/^\\/, "");
   const matching = entries.filter((e) =>
     query === "" ||
     e.command.toLowerCase().includes(query) ||
     e.unicodeName.toLowerCase().includes(query) ||
     e.category.toLowerCase().includes(query) ||
-    e.glyph === query);
+    e.glyph === pasted);
 
   symbolsRoot.replaceChildren();
   const groups = new Map();
@@ -183,9 +263,12 @@ function renderSymbols() {
     const grid = document.createElement("div");
     grid.className = "grid";
     for (const entry of items) {
-      const cell = document.createElement("div");
+      // A button, so a click or Enter copies the symbol.
+      const cell = document.createElement("button");
+      cell.type = "button";
       cell.className = "symbol";
-      cell.title = entry.unicodeName.toLowerCase();
+      cell.title = `${entry.unicodeName.toLowerCase()}: click to copy`;
+      cell.addEventListener("click", () => copySymbol(cell, entry.glyph));
       const glyph = document.createElement("span");
       glyph.className = "glyph";
       glyph.textContent = entry.glyph;
@@ -197,9 +280,35 @@ function renderSymbols() {
     }
     symbolsRoot.append(heading, grid);
   }
-  count.textContent = query === ""
-    ? `${entries.length} symbols`
-    : `${matching.length} of ${entries.length} symbols`;
+  shownCount = matching.length;
+  renderCount();
+}
+
+let shownCount = entries.length;
+function renderCount() {
+  count.textContent = shownCount === entries.length
+    ? `${entries.length} symbols. Click one to copy it.`
+    : `${shownCount} of ${entries.length} symbols`;
+}
+
+// Copies the symbol and says so in its place for a moment.
+let copiedCell = null;
+let copiedTimer = 0;
+async function copySymbol(cell, glyph) {
+  try {
+    await navigator.clipboard.writeText(glyph);
+  } catch {
+    return;
+  }
+  clearTimeout(copiedTimer);
+  copiedCell?.classList.remove("copied");
+  copiedCell = cell;
+  cell.classList.add("copied");
+  count.textContent = `Copied ${glyph}`;
+  copiedTimer = setTimeout(() => {
+    cell.classList.remove("copied");
+    renderCount();
+  }, 1500);
 }
 
 search.addEventListener("input", renderSymbols);

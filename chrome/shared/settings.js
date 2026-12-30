@@ -21,6 +21,7 @@
     enabled: true,
     showNotices: true,
     googleDocs: true,
+    suggestions: true,
     excludedSites: [...DEFAULT_SITES],
   });
 
@@ -79,6 +80,7 @@
       enabled: stored.enabled !== false,
       showNotices: stored.showNotices !== false,
       googleDocs: stored.googleDocs !== false,
+      suggestions: stored.suggestions !== false,
       excludedSites: Array.isArray(stored.excludedSites) ? stored.excludedSites : [...DEFAULT_SITES],
     };
   }

@@ -8,10 +8,18 @@ Every release, newest first. The format follows
 
 ## Unreleased
 
-The Chrome additions go out in the extension's 0.3.0 store upload.
+The Chrome extension's suggestions, click to copy, and Google Docs and toolbar
+icon fixes go out in its 0.4.0 store upload. Its other changes here went out in
+0.3.0.
 
 ### Added
 
+- **Suggestions as you type** in the Mac app and the Chrome extension. After `\`
+  and a letter, a list by the cursor offers the matching symbols, by command or
+  by everyday name: `\union` offers ∪. Space, Tab or Return inserts the
+  highlighted one, the arrow keys choose, and Esc hides the list. In Chrome it
+  works in Google Docs too, and a switch in the settings turns it off.
+- Clicking a symbol on the Chrome extension's settings page copies it.
 - A **guide** on the website, `guide.html`: first steps on macOS, Windows and
   Chrome, pausing and excluding, turning an equation into an image, and what
   to check when nothing happens. Linked from the home and privacy pages.
@@ -30,6 +38,17 @@ The Chrome additions go out in the extension's 0.3.0 store upload.
 
 ### Fixed
 
+- The Mac app stays out of the way while an input method, such as Pinyin, is
+  composing what is typed.
+- A site excluded by hand in the Mac app is looked for in window titles by its
+  own name. `app.slack.com` was looked for as `app`, which is in WhatsApp too.
+- In the Mac app, a notice that arrived while the last one faded no longer
+  vanishes with it, and searching the symbols selects the best match.
+- In Google Docs, Option+Delete, which removes a word, was counted as one
+  letter, so the next conversion could delete too much.
+- The Chrome extension's toolbar icon is right again on a page reached with
+  Back or Forward, and tabs left open through an update no longer log an error
+  on every click in Google Docs.
 - The Chrome extension's card on `chrome://extensions` no longer shows
   "No tab with id" errors, left when a tab closed, or a prerendered page was
   dropped, before its toolbar icon was set.

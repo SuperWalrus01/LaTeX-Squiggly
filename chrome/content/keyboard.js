@@ -41,5 +41,18 @@
     return hosts;
   }
 
-  ns.keyboard = { CAPACITY, trimmed, MODIFIERS, isShortcut, framedHosts };
+  // A message to the background worker that can never throw. After the
+  // extension is updated or reloaded, the copy of these scripts in a tab
+  // already open has nothing left to talk to, and sendMessage throws there
+  // rather than rejecting, which put an error in the page's console on every
+  // click in Google Docs until the tab was reloaded.
+  function tell(message) {
+    try {
+      chrome.runtime.sendMessage(message).catch(() => {});
+    } catch {
+      // The extension this script came from is gone. Nothing to tell.
+    }
+  }
+
+  ns.keyboard = { CAPACITY, trimmed, MODIFIERS, isShortcut, framedHosts, tell };
 })();

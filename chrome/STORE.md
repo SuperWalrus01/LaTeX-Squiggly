@@ -3,11 +3,9 @@
 Everything the Developer Dashboard asks for, in the order it asks. The text in
 the boxes is ready to paste.
 
-The text here is for the next upload, 0.3.0, which adds Google Docs and the
-renderer. Much of what the dashboard holds from 0.2.1 has changed: the
-description, the single purpose, the storage and host permission
-justifications, the remote code answer, and a new justification for
-`contextMenus`. The steps are under
+The text here is for the next upload, 0.4.0, which adds the list of
+suggestions. Two boxes change from 0.3.0: the description, and the host
+permission justification. The steps are under
 [Uploading the next version](#uploading-the-next-version).
 
 ## Why this should pass review
@@ -81,6 +79,7 @@ Type LaTeX in any text box and get real symbols the moment you press space: \alp
 Select LaTeX on any page, right-click and choose Render selection as image. Copy it as a PNG and paste it into a chat, an email, a slide or a doc.
 
 TYPING
+• Suggestions as you type, by command or by name: \al offers α, \union offers ∪
 • \alpha → α   $x^2$ → x²   \mathbb{R} → ℝ   \sum_{i=1}^{n} → ∑ᵢ₌₁ⁿ
 • 202 symbols, plus superscripts, subscripts, fractions and roots
 • The result is ordinary text, so anyone can read, copy and search it
@@ -99,7 +98,7 @@ PRIVATE
 • Nothing you type is stored or sent, and it makes no network requests
 
 FREE AND OPEN SOURCE
-• Mac menu bar app that works in every app, not just Chrome (Windows coming soon): https://github.com/SuperWalrus01/LaTeX-Squiggly/releases/latest
+• Mac menu bar app that works in every app, not just Chrome: https://github.com/SuperWalrus01/LaTeX-Squiggly/releases/latest
 • Guide: https://superwalrus01.github.io/LaTeX-Squiggly/guide.html
 • Source code: https://github.com/SuperWalrus01/LaTeX-Squiggly
 • Report a problem: https://github.com/SuperWalrus01/LaTeX-Squiggly/issues
@@ -159,7 +158,7 @@ Adds one item, "Render selection as image", to the menu for selected text. It op
 **Host permission justification** (the content script's `http://*/*` and `https://*/*`)
 
 ```
-The extension converts LaTeX wherever the user types, which can be any site, so its content script has to run on every page. It only reacts to typing in text fields: it keeps the last 64 typed characters in memory to recognise a command, reads the characters just before the cursor to confirm them, and replaces them. In Google Docs, whose text it cannot read, it replaces a command by sending Backspace and key events instead, and the user can switch this off. It compares the page's host with the user's list of excluded sites and discards it. It does not read the rest of the page, store anything typed, or make any network request.
+The extension converts LaTeX wherever the user types, which can be any site, so its content script has to run on every page. It only reacts to typing in text fields: it keeps the last 64 typed characters in memory to recognise a command and suggest matching symbols, reads up to 64 characters just before the cursor to confirm or follow an edited command, and replaces it. In Google Docs, whose text it cannot read, it replaces a command by sending Backspace and key events instead, and the user can switch this off. It compares the page's host with the user's list of excluded sites and discards it. It does not read the rest of the page, store anything typed, or make any network request.
 ```
 
 **Are you using remote code?** No.
@@ -197,70 +196,37 @@ first. Unlisted items go through the same review.
 
 ## Uploading the next version
 
-The next version is **0.3.0**: Google Docs mode and the renderer. It goes
-straight from 0.2.1 to 0.3.0, a minor version for new behaviour, as
-`docs/releasing.md` says; there is no 0.2.2. The version
-is set everywhere, and the file to upload is
-`build/LaTeX-Squiggly-0.3.0-chrome.zip`. The renderer is on the branch
-`claude/chrome-extension-feasibility-6kahfo` until it is merged into `main`,
-which has to happen first: the privacy policy is published from `main`.
+The next version is **0.4.0**: the list of suggestions, click to copy on the
+settings page, and fixes. It adds no permission, so nobody is asked anything
+when it updates. The file is `build/LaTeX-Squiggly-0.4.0-chrome.zip`.
 
 **Before uploading**
 
-1. 0.2.1 has been approved. Uploading while a review is pending can restart it.
-2. Rebuild the zip, so it has every change made since it was last built:
+1. Rebuild the zip, so it has every change made since it was last built:
 
    ```
    scripts/package-chrome.sh
    ```
 
-   It checks the version and runs the tests before it packages anything.
-3. The privacy policy has its Google Docs and renderer paragraphs live at
-   <https://superwalrus01.github.io/LaTeX-Squiggly/privacy.html>. It deploys
-   when `main` is pushed. The reviewer compares it with what the extension
-   does, and the renderer keeps its input and history on the computer, which
-   the old policy said nothing typed ever is.
-4. Load the unpacked extension and try by hand what the browser test cannot:
-   the renderer from the toolbar popup, Alt+Shift+E, right-click → Render
-   selection as image, and a copied PNG pasted into Google Docs, Slack and
-   Gmail.
+2. The privacy policy says that the extension suggests symbols and reads the
+   text before the cursor to do it. It deploys when `main` is pushed, and the
+   reviewer compares it with what the extension does.
+3. Load the unpacked extension and try by hand what the browser tests cannot:
+   the list in a real Google document, in Gmail and in a chat app, where the
+   first Return must insert the symbol and only the second send.
 
 **In the dashboard** (<https://chrome.google.com/webstore/devconsole>, then
 LaTeX Squiggly)
 
-1. **Package → Upload new package**, and choose the 0.3.0 zip.
-2. **Store listing**: paste the description above; it now mentions Google Docs
-   and the renderer. Upload all five screenshots: the new
-   `screenshot-3-welcome.png` shows the welcome tour, and `screenshot-4-renderer.png`
-   and `screenshot-5-paste.png` show the renderer, which helps the reviewer match
-   the listing to the extension.
-3. **Privacy**: paste, from above, the single purpose, the storage and host
-   permission justifications, the new contextMenus justification, and the
-   remote code answer. The data usage ticks stay as they are: text selected
-   and sent to the renderer is website content, already declared.
-4. **Submit for review**. 0.2.1 stays live until 0.3.0 is approved.
+1. **Package → Upload new package**, and choose the 0.4.0 zip.
+2. **Store listing**: paste the description above.
+3. **Privacy**: paste the host permission justification above. Everything else
+   stays as it is.
+4. **Submit for review**. 0.3.0 stays live until 0.4.0 is approved.
 
-Expect this review to take longer than an ordinary update: it adds a
-permission and about 1.9 MB of minified code (MathJax), on top of the page
-access that already brings a manual review. If the reviewer asks about the
-minified files or the `new Function` in them, the answers are under
-[Why this should pass review](#why-this-should-pass-review).
-
-**After uploading**
-
-1. In `CHANGELOG.md`, rename **Unreleased** to `[0.3.0]` with the date.
-2. Tag it: `git tag v0.3.0 && git push origin v0.3.0`.
-3. From then on, 0.3.0 is fixed. The next change goes into 0.3.1: set it in
-   `VERSION`, `chrome/manifest.json` and `windows/LaTeXSquiggly.App/app.manifest`
-   (as `0.3.1.0`), and `scripts/check-version.py` checks that all three agree.
-
-**Changing something before 0.3.0 is uploaded** needs none of that: make the
-change, run `scripts/check-all.sh`, commit, and rebuild the zip. The version
-stays 0.3.0 until it is uploaded.
+**After uploading**, tag it: `git tag v0.4.0 && git push origin v0.4.0`. From
+then on 0.4.0 is fixed, and the next change goes into 0.4.1.
 
 A permission that Chrome shows a warning for disables the extension for every
 existing user until they accept it, so add one only if a feature cannot work
-without it. 0.3.0 adds `contextMenus`, which Chrome shows no warning for, so
-existing users update without being asked. That is worth confirming before
-uploading: install 0.2.1 unpacked, replace its files with 0.3.0's, reload it
-at `chrome://extensions`, and check that nothing is asked for.
+without it.

@@ -520,5 +520,5 @@
     return refusal ?? none();
   }
 
-  ns.engine = { convert, outcome, characters, characterCount };
+  ns.engine = { convert, outcome, isKnown, characters, characterCount };
 })();

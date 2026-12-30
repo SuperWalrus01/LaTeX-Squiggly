@@ -43,7 +43,7 @@
           <code>\to</code>, <code>\infty</code>, or <code>$x^2$</code> for a script.
           <label for="try" class="visually-hidden">Practice box</label>
           <textarea id="try" class="try" rows="2" spellcheck="false" autocomplete="off"
-                    placeholder="Type \alpha and a space"></textarea>
+                    placeholder="Type \al or \union"></textarea>
           <span class="hint muted" id="try-result" aria-live="polite"></span>
         </li>
         <li>
@@ -75,6 +75,15 @@
               id="shortcut-hint"></span></span>
           </span>
           <input type="checkbox" id="enabled">
+        </label>
+        <label class="switch">
+          <span>
+            <span>Suggest symbols</span>
+            <span class="hint muted">Show a list as you type a command, or an everyday name such as
+              <code>\union</code>. Space, Tab or Return inserts the highlighted one, and Esc hides
+              the list.</span>
+          </span>
+          <input type="checkbox" id="suggestions">
         </label>
         <label class="switch">
           <span>
@@ -155,6 +164,8 @@
   <script src="../engine/tables.js"></script>
   <script src="../engine/engine.js"></script>
   <script src="../shared/settings.js"></script>
+  <script src="../content/completion.js"></script>
+  <script src="../content/list.js"></script>
   <script src="../renderer/host.js"></script>
   <script src="../renderer/settings.js"></script>
   <script type="module" src="options.js"></script>

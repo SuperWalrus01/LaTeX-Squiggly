@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "LaTeX Squiggly",
   "short_name": "Squiggly",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Type LaTeX in any text box and get real symbols (\\alpha becomes α). Select LaTeX and right-click to copy it as an image.",
   "minimum_chrome_version": "102",
   "icons": {
@@ -55,6 +55,8 @@
         "engine/engine.js",
         "shared/settings.js",
         "content/keyboard.js",
+        "content/completion.js",
+        "content/list.js",
         "content/content.js",
         "content/docs.js"
       ],

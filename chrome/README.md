@@ -40,6 +40,7 @@ down to the delete count. It also checks the site rules. It needs only Node.
 npm install --prefix /tmp/squiggly-test playwright
 npx --prefix /tmp/squiggly-test playwright install chromium
 NODE_PATH=/tmp/squiggly-test/node_modules node chrome/test/browser.cjs
+NODE_PATH=/tmp/squiggly-test/node_modules node chrome/test/autocomplete.cjs
 NODE_PATH=/tmp/squiggly-test/node_modules node chrome/test/mac-window.cjs
 ```
 
@@ -51,7 +52,9 @@ excluded site, and the off switch. It then works the renderer in the popup's pag
 the equations it must draw, the errors it must explain, copying and saving,
 autocomplete, braces, colours, the keyboard flow, the menu item, the history,
 and that nothing is fetched from outside the extension. Branded Google Chrome ignores
-`--load-extension`, so it has to be Playwright's Chromium. The second runs the
+`--load-extension`, so it has to be Playwright's Chromium. The second works the
+list of suggestions on a page, in the welcome page's practice box and in the
+Google Docs stand-in. The third runs the
 macOS app's renderer window, which is the same renderer, against a stand-in for
 the app.
 
@@ -67,6 +70,15 @@ the text itself, so the keystroke buffer only decides *what* was typed, and
 nothing changes until the characters in front of the caret are confirmed to be
 exactly that. When they are not, because a site rewrote the field or the typing
 went to a hidden element, the space goes through untouched.
+
+**It suggests as you type.** After `\` and a letter, a list by the caret offers
+the symbols it could be, by command or by everyday name: `\union` offers ∪.
+`content/completion.js` finds them, by the rules of
+`Sources/InputTracking/CommandCompletion.swift`, with the names from
+`Sources/LaTeXUnicode/EverydayNames.swift`; `content/list.js` draws them. Tab,
+Return or space inserts, the arrows choose, Esc hides. After one letter only
+Tab inserts, because `\n` and a space is common in code. A switch in the
+settings turns it off.
 
 **The replacement goes through the browser's own editing.** Text is replaced
 with `execCommand("insertText")`, which rich editors (ProseMirror, Lexical,
@@ -119,6 +131,9 @@ which the top frame passes to the input frame through the background worker.
 
 Limits, deliberately:
 
+- **No list after moving back.** With no text to read, the list cannot open for
+  a command typed earlier. It is placed by Docs' `.kix-cursor-caret` element,
+  skipping collaborators' carets, or at the foot of the window without one.
 - **Documents only.** Sheets and Slides take input differently and are untested.
 - **Characters outside the Basic Multilingual Plane** (𝔼, 𝔽) are left as typed,
   until it is known how Docs takes them from a key event.
