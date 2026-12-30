@@ -10,6 +10,9 @@
 #   scripts/build-mac-app.sh               ad-hoc signed, into build/
 #   DMG=1 scripts/build-mac-app.sh         also produce a .dmg
 #   TARBALL=1 scripts/build-mac-app.sh     also produce a .tar.gz
+#   ARCHS="arm64 x86_64" scripts/build-mac-app.sh
+#                                          for Apple silicon and Intel; a .dmg
+#                                          or .tar.gz is always built for both
 #   SIGN_IDENTITY="LaTeX-Squiggly Dev" scripts/build-mac-app.sh
 #                                          signed with a stable identity (the
 #                                          name keeps its hyphen on purpose)
@@ -53,12 +56,24 @@ CONTENTS="$APP/Contents"
 python3 scripts/check-version.py
 
 echo "Building $EXECUTABLE $VERSION (release)"
-swift build -c release --product "$EXECUTABLE"
-BIN_PATH="$(swift build -c release --show-bin-path)"
+# A build for this Mac needs only this Mac's processor. One that other people
+# download has to run on Intel Macs too: up to 0.3.0 none did. Each half is
+# built on its own and joined with lipo, because SwiftPM's own way of building
+# both at once needs Xcode.
+if [ -z "${ARCHS:-}" ]; then
+    ARCHS="$(uname -m)"
+    if [ "${DMG:-0}" != "0" ] || [ "${TARBALL:-0}" != "0" ]; then ARCHS="arm64 x86_64"; fi
+fi
+BINARIES=()
+for ARCH in $ARCHS; do
+    BUILD=(swift build -c release --product "$EXECUTABLE" --triple "$ARCH-apple-macosx$MIN_MACOS")
+    "${BUILD[@]}"
+    BINARIES+=("$("${BUILD[@]}" --show-bin-path)/$EXECUTABLE")
+done
 
 rm -rf "$APP"
 mkdir -p "$CONTENTS/MacOS" "$CONTENTS/Resources"
-cp "$BIN_PATH/$EXECUTABLE" "$CONTENTS/MacOS/$APP_NAME"
+lipo -create "${BINARIES[@]}" -output "$CONTENTS/MacOS/$APP_NAME"
 
 # The icon is generated ahead of time and committed, so building the app needs
 # neither the artwork nor iconutil. scripts/make-mac-icons.sh rebuilds it from

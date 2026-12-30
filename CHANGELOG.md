@@ -10,6 +10,9 @@ Every release, newest first. The format follows
 
 ## [0.4.0] - 2026-12-30
 
+The Mac download was replaced later the same day with one that runs on Intel
+Macs too. The app is otherwise the same.
+
 macOS and the Chrome extension. The Windows app is unchanged since 0.3.0. The
 extension's quick tour, `REVIEWING.md`, pausing change and "No tab with id" fix
 below had already gone out in its 0.3.0 store upload.
