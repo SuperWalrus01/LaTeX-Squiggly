@@ -135,6 +135,20 @@ func runSuppressionChecks(_ c: Checker) {
     c.isNil(ExclusionList.normalisedHost("two words.com"), "a host has no spaces")
     c.isNil(ExclusionList.normalisedHost(".com"), "a leading dot is a typo")
 
+    // MARK: Title fragments for hand-added sites
+
+    c.equal(ExclusionList.titleFragment(forHost: "overleaf.com"), "overleaf",
+            "a site is looked for in titles by its name")
+    c.equal(ExclusionList.titleFragment(forHost: "fr.overleaf.com"), "overleaf",
+            "a subdomain is not the site's name")
+    c.equal(ExclusionList.titleFragment(forHost: "app.slack.com"), "slack",
+            "`app` would match WhatsApp and Apple")
+    c.equal(ExclusionList.titleFragment(forHost: "tex.mydepartment.ac.uk"), "mydepartment",
+            "a two-part ending is not the name either")
+    c.isNil(ExclusionList.titleFragment(forHost: "x.com"),
+            "a name too short to tell from ordinary words is not searched for")
+    c.isNil(ExclusionList.titleFragment(forHost: "localhost"), "no dot, no name")
+
     var sites = ExclusionList()
     sites.add(ExcludedSite(host: "https://www.overleaf.com/"))
     c.equal(sites.sites.first?.host, "overleaf.com", "a site rule stores the normalised host")

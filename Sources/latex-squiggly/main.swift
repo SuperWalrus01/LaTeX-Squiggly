@@ -126,6 +126,7 @@ func dumpTables() -> Never {
         "vulgarFractions": ScriptTables.vulgarFractions,
         "fractionSlash": String(ScriptTables.fractionSlash),
         "operators": TextOperators.operators,
+        "everydayNames": EverydayNames.names,
         "unsupportedReasons": UnsupportedCommands.reasons,
         "escapedLiterals": Dictionary(uniqueKeysWithValues:
             UnsupportedCommands.escapedLiterals.map { (String($0.key), String($0.value)) }),

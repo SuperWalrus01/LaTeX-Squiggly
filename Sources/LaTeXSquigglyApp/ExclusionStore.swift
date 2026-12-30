@@ -52,8 +52,8 @@ final class ExclusionStore {
         guard let host = ExclusionList.normalisedHost(input) else { return false }
         // A hand-added host gets its own name as a title fragment, so the rule
         // still bites in a browser that will not hand over URLs.
-        let label = host.split(separator: ".").first.map(String.init) ?? host
-        list.add(ExcludedSite(host: host, titleFragments: [label]))
+        let fragments = ExclusionList.titleFragment(forHost: host).map { [$0] } ?? []
+        list.add(ExcludedSite(host: host, titleFragments: fragments))
         save()
         return true
     }

@@ -21,8 +21,13 @@ final class NoticePanel {
     private let verticalPadding: CGFloat = 12
     private let maximumWidth: CGFloat = 380
 
+    /// Counts the notices shown, so a fade that finishes after a newer notice
+    /// has appeared can tell that the panel is no longer its to hide.
+    private var shown = 0
+
     func show(_ message: String, duration: TimeInterval = 4.0) {
         dismissTask?.cancel()
+        shown += 1
 
         let label = NSTextField(wrappingLabelWithString: message)
         label.font = .systemFont(ofSize: 12)
@@ -103,11 +108,17 @@ final class NoticePanel {
 
     private func dismiss() {
         guard let panel else { return }
+        // A notice that arrives during the fade reuses this panel. Without the
+        // check, the fade's end hid the new notice a moment after it appeared.
+        let fading = shown
         NSAnimationContext.runAnimationGroup({ context in
             context.duration = 0.25
             panel.animator().alphaValue = 0
-        }, completionHandler: { [weak panel] in
-            panel?.orderOut(nil)
+        }, completionHandler: { [weak self, weak panel] in
+            MainActor.assumeIsolated {
+                guard self?.shown == fading else { return }
+                panel?.orderOut(nil)
+            }
         })
     }
 }

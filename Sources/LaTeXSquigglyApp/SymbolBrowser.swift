@@ -128,6 +128,15 @@ final class SymbolBrowser: NSObject, NSWindowDelegate {
         let query = searchField.stringValue.trimmingCharacters(in: .whitespaces)
         visibleEntries = query.isEmpty ? allEntries : allEntries.filter { $0.matches(query) }
         tableView.reloadData()
+        // The best match is selected, so Return copies it without a click. A
+        // reload keeps the selected row's number, not its symbol, so without
+        // this the selection also slid onto whatever now sat in that row.
+        if query.isEmpty || visibleEntries.isEmpty {
+            tableView.deselectAll(nil)
+        } else {
+            tableView.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
+        }
+        tableView.scrollRowToVisible(0)
         updateStatus()
     }
 

@@ -13,9 +13,12 @@ enum Preferences {
     private static let showNoticesKey = "showNotices"
     private static let keepUnrenderableScriptsKey = "keepUnrenderableScripts"
 
+    private static let suggestionsKey = "suggestions"
+
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [
             showNoticesKey: true,
+            suggestionsKey: true,
             keepUnrenderableScriptsKey: false,
         ])
     }
@@ -40,6 +43,12 @@ enum Preferences {
     static var showNotices: Bool {
         get { UserDefaults.standard.bool(forKey: showNoticesKey) }
         set { UserDefaults.standard.set(newValue, forKey: showNoticesKey) }
+    }
+
+    /// The list of symbols that opens while a command is being typed.
+    static var suggestions: Bool {
+        get { UserDefaults.standard.bool(forKey: suggestionsKey) }
+        set { UserDefaults.standard.set(newValue, forKey: suggestionsKey) }
     }
 
     /// Off by default, for the reason given on

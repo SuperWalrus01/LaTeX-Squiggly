@@ -187,6 +187,27 @@ public struct ExclusionList: Codable, Equatable {
         return host == pattern || host.hasSuffix("." + pattern)
     }
 
+    /// The word a window title is searched for when a site is added by hand
+    /// and its browser will not hand over the address: the site's own name,
+    /// `overleaf` for `fr.overleaf.com`, or nil when that is too short to be
+    /// told from ordinary words.
+    ///
+    /// It used to be the first label of the host. For `app.slack.com` that is
+    /// `app`, which is in "WhatsApp" and "Apple", and for `x.com` it is `x`,
+    /// so one hand-added site silenced the app on most of Firefox.
+    public static func titleFragment(forHost host: String) -> String? {
+        var labels = host.lowercased().split(separator: ".").map(String.init)
+        guard labels.count >= 2 else { return nil }
+        labels.removeLast()
+        // `example.co.uk`: the name is the label before the two-part ending.
+        let secondLevel: Set<String> = ["co", "com", "org", "net", "ac", "gov", "edu"]
+        if labels.count >= 2, let last = labels.last, secondLevel.contains(last) {
+            labels.removeLast()
+        }
+        guard let name = labels.last, name.count >= 4 else { return nil }
+        return name
+    }
+
     /// Accepts what a user is likely to paste — a full URL, a host with a
     /// `www.`, a trailing slash — and returns the bare host.
     public static func normalisedHost(_ input: String) -> String? {

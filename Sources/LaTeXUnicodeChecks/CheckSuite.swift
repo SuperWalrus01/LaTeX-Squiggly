@@ -17,6 +17,7 @@ public enum CheckSuite {
         CheckGroup(name: "Fallbacks", run: runFallbackChecks),
         CheckGroup(name: "Conversion", run: runConversionChecks),
         CheckGroup(name: "Input tracking", run: runInputTrackingChecks),
+        CheckGroup(name: "Completion", run: runCompletionChecks),
         CheckGroup(name: "Suppression", run: runSuppressionChecks),
     ]
 

@@ -8,12 +8,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let tap = EventTapController()
     private let notices = NoticePanel()
+    private let suggestions = SuggestionPanel()
     private let browser = SymbolBrowser()
     private let renderer = RendererWindow()
     private lazy var rendererShortcut = GlobalShortcut { [weak self] in self?.renderer.show() }
     private let exclusions = ExclusionStore()
     private lazy var gate = SuppressionGate(store: exclusions)
     private lazy var settings = SettingsWindow(store: exclusions)
+    private let inputMethod = InputMethodMonitor()
 
     private var permissions = PermissionState()
     private var permissionTimer: Timer?
@@ -35,8 +37,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard Preferences.showNotices else { return }
             self?.notices.show(message)
         }
+        tap.suggestionPanel = suggestions
+        suggestions.onPick = { [weak self] row in self?.tap.pick(row) }
         tap.onTapDisabled = { [weak self] in self?.handleTapDisabled() }
         tap.suppression = gate
+
+        // Switching to or from an input method changes whether the app is
+        // converting, which the icon and the menu both say. Deferred for the
+        // reason below: this can fire from inside the event tap callback.
+        tap.inputMethod = inputMethod
+        inputMethod.onChange = { [weak self] in
+            self?.tap.resetBuffer()
+            DispatchQueue.main.async { self?.rebuildMenu() }
+        }
+        inputMethod.start()
 
         // A change of app or of tab means the buffer describes text somewhere
         // we can no longer see, and may describe text we are no longer allowed
@@ -87,6 +101,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         permissionTimer?.invalidate()
         tap.stop()
         gate.stop()
+        inputMethod.stop()
     }
 
     private func showWelcome() {
@@ -261,7 +276,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func rebuildMenu() {
         let suppression = gate.cached
-        let converting = tap.isRunning && !suppression.isSuppressed
+        let composing = inputMethod.isActive
+        let converting = tap.isRunning && !suppression.isSuppressed && !composing
 
         statusItem.button?.image = statusImage(active: converting)
 
@@ -274,6 +290,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             statusTitle = "Paused \u{2014} permission needed"
         } else if let reason = suppression.reason {
             statusTitle = reason.summary
+        } else if composing {
+            statusTitle = "Off with \(inputMethod.name ?? "this input method")"
         } else {
             statusTitle = "Converting as you type"
         }
@@ -287,6 +305,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // which rule it is obeying.
         if tap.isRunning, let reason = suppression.reason {
             let detail = NSMenuItem(title: reason.explanation, action: nil, keyEquivalent: "")
+            detail.isEnabled = false
+            menu.addItem(detail)
+        } else if tap.isRunning, composing {
+            let detail = NSMenuItem(title: "An input method composes what you type. Switch to a keyboard layout to convert.",
+                                    action: nil, keyEquivalent: "")
             detail.isEnabled = false
             menu.addItem(detail)
         }
