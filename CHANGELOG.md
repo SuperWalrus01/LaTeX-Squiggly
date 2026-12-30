@@ -8,9 +8,11 @@ Every release, newest first. The format follows
 
 ## Unreleased
 
-The Chrome extension's suggestions, click to copy, and Google Docs and toolbar
-icon fixes go out in its 0.4.0 store upload. Its other changes here went out in
-0.3.0.
+## [0.4.0] - 2026-12-30
+
+macOS and the Chrome extension. The Windows app is unchanged since 0.3.0. The
+extension's quick tour, `REVIEWING.md`, pausing change and "No tab with id" fix
+below had already gone out in its 0.3.0 store upload.
 
 ### Added
 
@@ -222,6 +224,7 @@ The first release, for macOS 13 and later.
   browser.
 - A signed disk image, and a website with a live demo.
 
+[0.4.0]: https://github.com/SuperWalrus01/LaTeX-Squiggly/releases/tag/v0.4.0
 [0.3.0]: https://github.com/SuperWalrus01/LaTeX-Squiggly/releases/tag/v0.3.0
 [0.2.1]: https://github.com/SuperWalrus01/LaTeX-Squiggly/releases/tag/v0.2.1
 [0.2.0]: https://github.com/SuperWalrus01/LaTeX-Squiggly/releases/tag/v0.2.0
