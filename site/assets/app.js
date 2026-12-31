@@ -180,6 +180,7 @@ function fire(terminator) {
   }
   const cut = at - result.deleteCount;
   compose.value = compose.value.slice(0, cut) + result.text + terminator + compose.value.slice(at);
+  document.getElementById("tried").hidden = false;
   const caret = cut + result.text.length + terminator.length;
   compose.setSelectionRange(caret, caret);
   say("<span class='did'>" + esc(result.source) + " → " + esc(result.text) + "</span>"

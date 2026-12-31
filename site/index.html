@@ -70,8 +70,8 @@
         <p class="headline rise d1">Type <code>\forall</code>. Get&nbsp;∀.</p>
         <p class="sub rise d2"><b>Never copy-paste a math symbol again.</b> Type the LaTeX, press space, and it becomes real text in your chats, emails and Google Docs.</p>
         <div class="cta-row rise d3">
-          <a class="btn btn-ink" data-send="Send it to my computer" href="https://chromewebstore.google.com/detail/latex-squiggly/ojpadebobipacpolocdfolelplfinanb?utm_source=website&amp;utm_medium=referral&amp;utm_campaign=site&amp;utm_content=hero">Add to Chrome, free</a>
-          <a class="btn btn-ghost-band" href="#watch"><svg><use href="#i-play"/></svg>Watch it work</a>
+          <a class="btn btn-ink" id="hero-get" data-send="Get it free on my computer" href="https://chromewebstore.google.com/detail/latex-squiggly/ojpadebobipacpolocdfolelplfinanb?utm_source=website&amp;utm_medium=referral&amp;utm_campaign=site&amp;utm_content=hero">Add to Chrome, free</a>
+          <a class="btn btn-ghost-band" id="hero-second" href="#watch"><svg><use href="#i-play"/></svg>Watch it work</a>
         </div>
         <p class="cta-note rise d3"><span id="cta-note">Works in Chrome, Edge and Brave.</span> <a href="#get">Mac and Windows apps</a></p>
         <div class="platform-row rise d3">
@@ -89,7 +89,8 @@
           <textarea id="compose" spellcheck="false" aria-label="Try typing LaTeX here">∀ ε > 0 ∃ N ∀ n ≥ N, |aₙ − a| < ε
 
 Your turn: type \exists and press space.</textarea>
-          <div class="stage-foot"><p id="notice">This box works the way the app does. Space or tab finishes a command; return never does.</p></div>
+          <div class="stage-foot"><p id="notice">This box works the way the app does. Space or tab finishes a command; return never does.</p>
+            <p class="tried" id="tried" hidden><b>Now do that in every chat.</b> <a class="btn btn-primary" data-send="Get it free" href="https://chromewebstore.google.com/detail/latex-squiggly/ojpadebobipacpolocdfolelplfinanb?utm_source=website&amp;utm_medium=referral&amp;utm_campaign=site&amp;utm_content=demo">Add to Chrome, free</a></p></div>
         </div>
         <div class="tries">
           <span>Or tap one:</span>
@@ -447,8 +448,8 @@ Your turn: type \exists and press space.</textarea>
     <div class="wrap">
       <div class="section-head center">
         <p class="eyebrow">Get it</p>
-        <h2>Free, for wherever you write</h2>
-        <p class="lede">No account and no sign-up. Pick your platform.</p>
+        <h2>Go on, download it</h2>
+        <p class="lede">It's free. No account and no sign-up. Pick your platform.</p>
       </div>
       <div class="get">
         <div class="card" id="get-chrome">
@@ -561,6 +562,10 @@ scripts/build-windows.sh</pre>
     </div>
   </div>
 </footer>
+<div class="getbar" id="getbar" hidden>
+  <p><b>Free for your computer</b><span id="bar-note">No account needed</span></p>
+  <a class="btn btn-primary" data-send="Get it free" href="https://chromewebstore.google.com/detail/latex-squiggly/ojpadebobipacpolocdfolelplfinanb?utm_source=website&amp;utm_medium=referral&amp;utm_campaign=site&amp;utm_content=bar">Add to Chrome</a>
+</div>
 <script src="assets/data.js"></script>
 <script src="assets/app.js"></script>
 </body>

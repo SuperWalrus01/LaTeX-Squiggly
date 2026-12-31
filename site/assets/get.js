@@ -35,7 +35,22 @@ async function copy(text) {
 
 if (phone) {
   const note = document.getElementById("cta-note");
-  if (note) note.textContent = "It installs on a computer, so send yourself the link.";
+  const barNote = document.getElementById("bar-note");
+  const tell = (text) => { for (const place of [note, barNote]) if (place) place.textContent = text; };
+  if (note) note.textContent = "It runs on your computer. Send yourself the link now, install it later.";
+
+  // The second button writes an email to yourself, with the link in it.
+  const second = document.getElementById("hero-second");
+  const main = document.getElementById("hero-get");
+  if (second && main) {
+    const url = new URL(main.href);
+    url.searchParams.set("utm_campaign", "send-to-computer");
+    url.searchParams.set("utm_content", "email");
+    second.textContent = "Email me the link";
+    second.href = "mailto:?subject=" + encodeURIComponent("Install LaTeX Squiggly (free)")
+      + "&body=" + encodeURIComponent("Open this on your computer and press Add to Chrome:\n\n" + url.href
+        + "\n\nMac and Windows apps:\nhttps://latexsquiggly.keenanjusak.com/#get\n");
+  }
   for (const link of document.querySelectorAll("a[data-send]")) {
     const label = link.dataset.send;
     const url = new URL(link.href);
@@ -47,17 +62,37 @@ if (phone) {
       if (navigator.share) {
         try {
           await navigator.share({ title: link.dataset.title || "LaTeX Squiggly for Chrome", url: url.href });
-          if (note) note.textContent = "Now open that link on your computer.";
+          tell("Now open it on your computer.");
           return;
         }
         catch (error) { if (error.name === "AbortError") return; }
       }
       if (await copy(url.href)) {
         link.textContent = "Link copied";
+        tell("Paste it somewhere you'll see on your computer.");
         setTimeout(() => { link.textContent = label; }, 2500);
       } else {
         location.href = url.href;
       }
     });
+  }
+}
+
+// 3. The bar at the bottom of a phone screen. It steps aside while another
+//    download button is in view, and while somebody is typing in the demo.
+const bar = document.getElementById("getbar");
+if (bar && "IntersectionObserver" in window) {
+  const inView = new Set();
+  let typing = false;
+  const update = () => { bar.hidden = typing || inView.size > 0; };
+  const watcher = new IntersectionObserver((entries) => {
+    for (const entry of entries) entry.isIntersecting ? inView.add(entry.target) : inView.delete(entry.target);
+    update();
+  });
+  for (const place of document.querySelectorAll("#hero-get, #tried, .get")) watcher.observe(place);
+  const box = document.getElementById("compose");
+  if (box) {
+    box.addEventListener("focus", () => { typing = true; update(); });
+    box.addEventListener("blur", () => { typing = false; update(); });
   }
 }

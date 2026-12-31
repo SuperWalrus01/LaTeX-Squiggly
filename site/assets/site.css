@@ -242,12 +242,15 @@ p code, li code, td code { color: var(--ink); background: var(--paper-sunk); bor
   .cta-row .btn { flex: 1 1 100%; justify-content: center; min-height: 3.1rem; }
   .get .card .btn { min-height: 3.1rem; align-items: center; }
   .try { padding: .55rem .85rem; }
+  .topbar nav a.btn-primary { display: none; }
+  .footer { padding-bottom: 7rem; }
   .section { padding-block: 3.5rem; }
   main { display: flex; flex-direction: column; }
   main > * { order: 3; min-width: 0; }
   #try { order: 0; }
   #watch { order: 1; }
   #get { order: 2; }
+  #watch video { order: -1; }
 }
 .headline {
   font-family: var(--display); font-weight: 800;
@@ -258,6 +261,22 @@ p code, li code, td code { color: var(--ink); background: var(--paper-sunk); bor
 .hero .sub { font-size: 1.16rem; color: var(--on-band-soft); max-width: 34rem; margin: 0 0 1.8rem; text-wrap: pretty; }
 .hero .sub b { color: #fff; }
 .cta-row { display: flex; flex-wrap: wrap; gap: .7rem; align-items: center; }
+.tried { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; margin: .7rem 0 .2rem; }
+.tried[hidden], .getbar[hidden] { display: none; }
+/* Follows a phone visitor down the page whenever no other button is in view. */
+.getbar { display: none; }
+@media (max-width: 36rem) {
+  .getbar {
+    position: fixed; z-index: 40; left: .7rem; right: .7rem; bottom: calc(.7rem + env(safe-area-inset-bottom));
+    display: flex; align-items: center; justify-content: space-between; gap: .8rem;
+    padding: .65rem .65rem .65rem 1.1rem; border-radius: 20px;
+    background: var(--night); color: #fff; border: 1px solid rgba(255,255,255,.16);
+    box-shadow: 0 14px 34px -10px rgba(0,0,0,.6);
+  }
+  .getbar p { margin: 0; font-size: .95rem; line-height: 1.3; }
+  .getbar span { display: block; font-size: .82rem; color: rgba(247,241,230,.75); }
+  .getbar .btn { min-height: 2.9rem; flex: none; }
+}
 .cta-note { margin: .9rem 0 0; font-size: .95rem; color: var(--on-band-soft); }
 .platform-row { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; margin-top: 1.6rem; font-size: .92rem; color: var(--on-band-soft); font-weight: 500; }
 .platform-row span { display: inline-flex; align-items: center; gap: .4rem; }
