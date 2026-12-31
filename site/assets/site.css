@@ -231,6 +231,24 @@ p code, li code, td code { color: var(--ink); background: var(--paper-sunk); bor
   margin: 1.3rem 0 0;
   filter: drop-shadow(0 4px 0 rgba(0,0,0,.08));
 }
+/* On a phone the button has to be on the first screen, at once and easy to
+   press, and the ways to get it come before the long explanations. */
+@media (max-width: 36rem) {
+  .hero { padding-block: 1.6rem 3rem; }
+  .hero .rise { animation: none; opacity: 1; }
+  .pill .wide { display: none; }
+  .wordmark { max-width: 11rem; margin-top: 1rem; }
+  .hero .sub { font-size: 1.08rem; margin-bottom: 1.3rem; }
+  .cta-row .btn { flex: 1 1 100%; justify-content: center; min-height: 3.1rem; }
+  .get .card .btn { min-height: 3.1rem; align-items: center; }
+  .try { padding: .55rem .85rem; }
+  .section { padding-block: 3.5rem; }
+  main { display: flex; flex-direction: column; }
+  main > * { order: 3; min-width: 0; }
+  #try { order: 0; }
+  #watch { order: 1; }
+  #get { order: 2; }
+}
 .headline {
   font-family: var(--display); font-weight: 800;
   font-size: clamp(2.2rem, 1.4rem + 3vw, 3.6rem);
@@ -240,6 +258,7 @@ p code, li code, td code { color: var(--ink); background: var(--paper-sunk); bor
 .hero .sub { font-size: 1.16rem; color: var(--on-band-soft); max-width: 34rem; margin: 0 0 1.8rem; text-wrap: pretty; }
 .hero .sub b { color: #fff; }
 .cta-row { display: flex; flex-wrap: wrap; gap: .7rem; align-items: center; }
+.cta-note { margin: .9rem 0 0; font-size: .95rem; color: var(--on-band-soft); }
 .platform-row { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; margin-top: 1.6rem; font-size: .92rem; color: var(--on-band-soft); font-weight: 500; }
 .platform-row span { display: inline-flex; align-items: center; gap: .4rem; }
 .platform-row svg { width: 1.05em; height: 1.05em; opacity: .95; }

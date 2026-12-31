@@ -194,6 +194,18 @@ compose.addEventListener("keydown", event => {
   else if (event.key === "Tab") event.preventDefault();
 });
 
+// Android keyboards don't say which key was pressed, so there the space is
+// noticed once it has arrived, and taken back out before converting.
+compose.addEventListener("input", event => {
+  if (event.isComposing && event.data === null) return;
+  const at = compose.selectionStart;
+  if (!event.data || !event.data.endsWith(" ") || compose.value[at - 1] !== " ") return;
+  if (outcome(compose.value.slice(0, at - 1)).kind !== "replace") return;
+  compose.value = compose.value.slice(0, at - 1) + compose.value.slice(at);
+  compose.setSelectionRange(at - 1, at - 1);
+  fire(" ");
+});
+
 document.querySelectorAll(".try").forEach(button => {
   button.addEventListener("click", () => {
     const at = compose.selectionStart || compose.value.length;

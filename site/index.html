@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="assets/site.css">
 <script src="assets/nav.js" defer></script>
+<script src="assets/get.js" defer></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -55,7 +56,7 @@
       </div>
       <a href="guide.html">Guide</a>
       <a href="privacy.html">Privacy</a>
-      <a class="btn btn-primary" href="#get">Get it free</a>
+      <a class="btn btn-primary" data-send="Send link" href="https://chromewebstore.google.com/detail/latex-squiggly/ojpadebobipacpolocdfolelplfinanb?utm_source=website&amp;utm_medium=referral&amp;utm_campaign=site&amp;utm_content=topbar">Add to Chrome</a>
     </nav>
   </div>
 </header>
@@ -64,14 +65,15 @@
   <section class="band hero" id="try">
     <div class="wrap hero-grid">
       <div>
-        <span class="pill rise">Free and open source · Mac, Windows, Chrome · iPhone soon</span>
+        <span class="pill rise"><span>Free and open source</span><span class="wide">· Mac, Windows, Chrome · iPhone soon</span></span>
         <h1 class="wordmark rise d1" role="img" aria-label="LaTeX Squiggly"></h1>
-        <p class="headline rise d1">Type <code>\alpha</code>. Get&nbsp;α.</p>
-        <p class="sub rise d2">LaTeX Squiggly turns LaTeX into <b>real characters</b> as you type, in Slack, email, Notes, Google Docs, anywhere. And it knows to stay quiet in your TeX editor.</p>
+        <p class="headline rise d1">Type <code>\forall</code>. Get&nbsp;∀.</p>
+        <p class="sub rise d2"><b>Never copy-paste a math symbol again.</b> Type the LaTeX, press space, and it becomes real text in your chats, emails and Google Docs.</p>
         <div class="cta-row rise d3">
-          <a class="btn btn-ink" href="#get"><svg><use href="#i-down"/></svg>Get it free</a>
+          <a class="btn btn-ink" data-send="Send it to my computer" href="https://chromewebstore.google.com/detail/latex-squiggly/ojpadebobipacpolocdfolelplfinanb?utm_source=website&amp;utm_medium=referral&amp;utm_campaign=site&amp;utm_content=hero">Add to Chrome, free</a>
           <a class="btn btn-ghost-band" href="#watch"><svg><use href="#i-play"/></svg>Watch it work</a>
         </div>
+        <p class="cta-note rise d3"><span id="cta-note">Works in Chrome, Edge and Brave.</span> <a href="#get">Mac and Windows apps</a></p>
         <div class="platform-row rise d3">
           <span><svg><use href="#i-mac"/></svg>macOS 13+</span>
           <span><svg><use href="#i-win"/></svg>Windows 10+</span>
@@ -84,13 +86,15 @@
         <img class="peek" src="assets/mascot/peeking.png" alt="" width="310" height="257">
         <div class="stage">
           <div class="stage-bar"><span class="lights"><i></i><i></i><i></i></span><span class="dot"></span> Try it here</div>
-          <textarea id="compose" spellcheck="false" aria-label="Try typing LaTeX here">For every ε > 0 there is an N with |xₙ − x| < ε.
+          <textarea id="compose" spellcheck="false" aria-label="Try typing LaTeX here">∀ ε > 0 ∃ N ∀ n ≥ N, |aₙ − a| < ε
 
-Your turn: type \theta and press space.</textarea>
+Your turn: type \exists and press space.</textarea>
           <div class="stage-foot"><p id="notice">This box works the way the app does. Space or tab finishes a command; return never does.</p></div>
         </div>
         <div class="tries">
           <span>Or tap one:</span>
+          <button class="try" data-src="\forall">\forall</button>
+          <button class="try" data-src="\exists">\exists</button>
           <button class="try" data-src="\lambda">\lambda</button>
           <button class="try" data-src="\Rightarrow">\Rightarrow</button>
           <button class="try" data-src="$x^2$">$x^2$</button>
@@ -111,6 +115,14 @@ Your turn: type \theta and press space.</textarea>
         <p class="lede">The same symbols and the same rules on every platform, so <code>\alpha</code> does the same thing in Slack on your Mac, a Google Doc in Chrome and a message on your phone.</p>
       </div>
       <div class="platforms">
+        <a class="platform" href="https://chromewebstore.google.com/detail/latex-squiggly/ojpadebobipacpolocdfolelplfinanb?utm_source=website&amp;utm_medium=referral&amp;utm_campaign=site&amp;utm_content=platforms">
+          <div class="pic"><img src="assets/shots/chrome-type.jpg" alt="The Chrome extension converting LaTeX in a web chat" loading="lazy" width="1120" height="700"></div>
+          <div class="body">
+            <span class="kind"><svg><use href="#i-web"/></svg>Chrome</span>
+            <p>Any text box on the web, Google Docs included. Works in Edge and Brave too.</p>
+            <span class="go">Add to Chrome →</span>
+          </div>
+        </a>
         <a class="platform" href="#get-mac">
           <div class="pic"><img src="assets/videos/mac.jpg" alt="The Mac app pasting a rendered sum into a document" loading="lazy" width="1280" height="720"></div>
           <div class="body">
@@ -125,14 +137,6 @@ Your turn: type \theta and press space.</textarea>
             <span class="kind"><svg><use href="#i-win"/></svg>Windows <span class="tag">Beta</span></span>
             <p>A tray app for Windows 10 and later. No installer, and no admin rights needed.</p>
             <span class="go">Download for Windows →</span>
-          </div>
-        </a>
-        <a class="platform" href="https://chromewebstore.google.com/detail/ojpadebobipacpolocdfolelplfinanb">
-          <div class="pic"><img src="assets/shots/chrome-type.jpg" alt="The Chrome extension converting LaTeX in a web chat" loading="lazy" width="1120" height="700"></div>
-          <div class="body">
-            <span class="kind"><svg><use href="#i-web"/></svg>Chrome</span>
-            <p>Any text box on the web, Google Docs included. Works in Edge and Brave too.</p>
-            <span class="go">Add to Chrome →</span>
           </div>
         </a>
         <a class="platform" href="#iphone">
@@ -447,23 +451,23 @@ Your turn: type \theta and press space.</textarea>
         <p class="lede">No account and no sign-up. Pick your platform.</p>
       </div>
       <div class="get">
+        <div class="card" id="get-chrome">
+          <h3><svg><use href="#i-web"/></svg>Chrome</h3>
+          <span class="req">Chrome, Edge, Brave and other Chromium browsers</span>
+          <a class="btn btn-primary" data-send="Send it to my computer" href="https://chromewebstore.google.com/detail/latex-squiggly/ojpadebobipacpolocdfolelplfinanb?utm_source=website&amp;utm_medium=referral&amp;utm_campaign=site&amp;utm_content=get">Add to Chrome</a>
+          <p class="fine">Nothing to install outside the browser.</p>
+        </div>
         <div class="card" id="get-mac">
           <h3><svg><use href="#i-mac"/></svg>Mac</h3>
           <span class="req">macOS 13 or later</span>
-          <a class="btn btn-primary" href="https://github.com/SuperWalrus01/LaTeX-Squiggly/releases/latest"><svg><use href="#i-down"/></svg>Download for Mac</a>
+          <a class="btn btn-primary" data-send="Send me the Mac link" data-title="LaTeX Squiggly for Mac" href="https://github.com/SuperWalrus01/LaTeX-Squiggly/releases/latest"><svg><use href="#i-down"/></svg>Download for Mac</a>
           <p class="fine">Signed but not notarized, so the first time macOS refuses. Open <b>System Settings → Privacy &amp; Security</b> and click <b>Open Anyway</b>.</p>
         </div>
         <div class="card" id="get-windows">
           <h3><svg><use href="#i-win"/></svg>Windows</h3>
           <span class="req">Windows 10 or later · beta</span>
-          <a class="btn btn-primary" href="https://github.com/SuperWalrus01/LaTeX-Squiggly/releases/download/v0.3.0/LaTeX-Squiggly-0.3.0-windows-x64.exe"><svg><use href="#i-down"/></svg>Download for Windows</a>
+          <a class="btn btn-primary" data-send="Send me the Windows link" data-title="LaTeX Squiggly for Windows" href="https://github.com/SuperWalrus01/LaTeX-Squiggly/releases/download/v0.3.0/LaTeX-Squiggly-0.3.0-windows-x64.exe"><svg><use href="#i-down"/></svg>Download for Windows</a>
           <p class="fine">Not code-signed, so SmartScreen may warn you: click <b>More info</b>, then <b>Run anyway</b>. Antivirus may notice the keyboard hook too.</p>
-        </div>
-        <div class="card" id="get-chrome">
-          <h3><svg><use href="#i-web"/></svg>Chrome</h3>
-          <span class="req">Chrome, Edge, Brave and other Chromium browsers</span>
-          <a class="btn btn-primary" href="https://chromewebstore.google.com/detail/ojpadebobipacpolocdfolelplfinanb">Add to Chrome</a>
-          <p class="fine">Nothing to install outside the browser.</p>
         </div>
         <div class="card" id="get-iphone">
           <h3><svg><use href="#i-phone"/></svg>iPhone</h3>
@@ -528,7 +532,7 @@ scripts/build-windows.sh</pre>
         <ul>
           <li><a href="#get-mac">Mac</a></li>
           <li><a href="#get-windows">Windows</a></li>
-          <li><a href="https://chromewebstore.google.com/detail/ojpadebobipacpolocdfolelplfinanb">Chrome</a></li>
+          <li><a href="https://chromewebstore.google.com/detail/latex-squiggly/ojpadebobipacpolocdfolelplfinanb?utm_source=website&amp;utm_medium=referral&amp;utm_campaign=site&amp;utm_content=footer">Chrome</a></li>
           <li><a href="#iphone">iPhone (soon)</a></li>
         </ul>
       </div>
