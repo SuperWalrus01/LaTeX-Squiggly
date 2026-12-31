@@ -19,18 +19,22 @@ if (source) {
 const phone = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)
   || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
+// Copies at once, inside the tap: a browser that has just shown (or refused) a
+// share menu no longer allows it. The older way goes first because it works in
+// the browsers inside other apps, which often refuse the newer one.
 async function copy(text) {
-  try { await navigator.clipboard.writeText(text); return true; } catch {}
-  // Browsers inside other apps often refuse the line above.
   const box = document.createElement("textarea");
   box.value = text;
-  box.style.cssText = "position:fixed;top:0;opacity:0";
+  box.readOnly = true; // keeps the phone's keyboard down
+  box.style.cssText = "position:fixed;top:0;opacity:0;font-size:16px";
   document.body.append(box);
-  box.select();
+  box.focus({ preventScroll: true });
+  box.setSelectionRange(0, text.length);
   let done = false;
   try { done = document.execCommand("copy"); } catch {}
   box.remove();
-  return done;
+  if (done) return true;
+  try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
 }
 
 if (phone) {
@@ -39,14 +43,14 @@ if (phone) {
   const tell = (text) => { for (const place of [note, barNote]) if (place) place.textContent = text; };
   if (note) note.textContent = "It runs on your computer. Send yourself the link now, install it later.";
 
-  // The second button writes an email to yourself, with the link in it.
+  // The second button starts an email with the link in it, to send to yourself.
   const second = document.getElementById("hero-second");
   const main = document.getElementById("hero-get");
   if (second && main) {
     const url = new URL(main.href);
     url.searchParams.set("utm_campaign", "send-to-computer");
     url.searchParams.set("utm_content", "email");
-    second.textContent = "Email me the link";
+    second.textContent = "Email it to myself";
     second.href = "mailto:?subject=" + encodeURIComponent("Install LaTeX Squiggly (free)")
       + "&body=" + encodeURIComponent("Open this on your computer and press Add to Chrome:\n\n" + url.href
         + "\n\nMac and Windows apps:\nhttps://latexsquiggly.keenanjusak.com/#get\n");
@@ -59,21 +63,21 @@ if (phone) {
     link.setAttribute("role", "button");
     link.addEventListener("click", async (event) => {
       event.preventDefault();
+      const copying = copy(url.href).then((done) => {
+        if (!done) return false;
+        link.textContent = "Link copied";
+        tell("Link copied. Paste it somewhere you'll see on your computer.");
+        setTimeout(() => { link.textContent = label; }, 2500);
+        return true;
+      });
       if (navigator.share) {
         try {
           await navigator.share({ title: link.dataset.title || "LaTeX Squiggly for Chrome", url: url.href });
           tell("Now open it on your computer.");
           return;
-        }
-        catch (error) { if (error.name === "AbortError") return; }
+        } catch (error) { if (error.name === "AbortError") return; }
       }
-      if (await copy(url.href)) {
-        link.textContent = "Link copied";
-        tell("Paste it somewhere you'll see on your computer.");
-        setTimeout(() => { link.textContent = label; }, 2500);
-      } else {
-        location.href = url.href;
-      }
+      if (!await copying) location.href = url.href;
     });
   }
 }
