@@ -366,6 +366,8 @@ a.platform:hover { transform: translateY(-4px); box-shadow: var(--shadow-lift); 
 
 /* ---------- a big video ---------- */
 .feature-video { display: grid; gap: 2.5rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); align-items: center; }
+.feature-video video.square { aspect-ratio: 1; max-width: 34rem; justify-self: center; }
+.more-video { margin: .9rem 0 0; font-size: .95rem; }
 @media (max-width: 56rem) { .feature-video { grid-template-columns: minmax(0, 1fr); } }
 .feature-video video { display: block; width: 100%; height: auto; aspect-ratio: 16/9; border-radius: var(--radius); background: var(--paper-sunk); box-shadow: var(--shadow-lift); border: 1px solid var(--rule); }
 .ticks { list-style: none; padding: 0; margin: 0 0 1.6rem; display: grid; gap: .7rem; }

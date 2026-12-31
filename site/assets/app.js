@@ -236,3 +236,16 @@ query.addEventListener("input", () => {
   }));
 });
 draw(SYMBOLS);
+
+/* The chat video plays, silently, while it is on screen. It never starts by
+   itself for people who ask for less motion, or again once they pause it. */
+const story = document.getElementById("story");
+if (story && "IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  let ours = false, stopped = false;
+  story.addEventListener("pause", () => { if (!ours && !story.seeking) stopped = true; ours = false; });
+  story.addEventListener("play", () => { stopped = false; });
+  new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting && !stopped) story.play().catch(() => {});
+    else if (!entry.isIntersecting && !story.paused) { ours = true; story.pause(); }
+  }, { threshold: 0.5 }).observe(story);
+}
